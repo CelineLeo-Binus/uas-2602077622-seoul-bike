@@ -1,0 +1,10 @@
+Check,Raw,Processed
+Rows,8760,8760
+Columns,14,18
+Null cells,0,0
+Exact duplicate rows,0,0
+Duplicate date-hour keys,0,0
+Zero rentals,295,295
+High rental flags,158,158
+Date representation,DD/MM/YYYY,Datetime and hourly key
+Label edits,—,0

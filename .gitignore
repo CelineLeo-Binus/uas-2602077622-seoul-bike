@@ -1,0 +1,6 @@
+2602077622_results.zip
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store

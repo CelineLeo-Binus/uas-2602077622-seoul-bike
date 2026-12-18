@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seoul Bike · Demand planner</title>
+<style>
+:root{--ink:#102f43;--green:#006c66;--dim:#496372;--wash:#edf3f3;--border:#d6e2e3;--orange:#aa481e}
+*{box-sizing:border-box}body{background:var(--wash);color:var(--ink);font:15px/1.35 Arial,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1160px;margin:auto;padding:0 24px}
+header{background:#0f2f42;color:white}header>div,nav,.row,.controls,.brand,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header>div,.row{justify-content:space-between}.brand{padding:16px 0;gap:12px}.brand strong{font-size:23px;letter-spacing:-.7px}
+.brand span{color:#b1d3d5;border-left:1px solid #53747f;padding-left:13px}nav{gap:6px}button,select{font:inherit;font-weight:600;cursor:pointer}
+button{padding:10px 16px;background:transparent;color:#daf2f0;border:none;border-radius:7px}button[aria-pressed=true]{color:#0b3440;background:#a4e6d7}
+button:hover{box-shadow:inset 0 0 0 1px #9cdbd2}button:focus-visible,select:focus-visible{outline:3px solid #e69430}
+section{margin:20px 0 12px}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.65px;margin-bottom:2px}h2{font-size:18px;letter-spacing:-.35px}
+p,small,footer{color:var(--dim)}.controls{gap:10px}label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+select{border:1px solid #b9cfd1;border-radius:7px;padding:9px 10px;background:#fff;color:var(--ink)}
+.stats,.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:16px 0 13px}
+.stats>div,article{background:white;border:1px solid var(--border);border-radius:11px;padding:16px 18px;min-width:0}
+.stats>div{padding:13px 17px}.stats span{font-weight:600;color:var(--dim);font-size:14px}
+.stats b{display:block;font-size:30px;letter-spacing:-.7px;line-height:1.28}.stats>div:first-child b{color:var(--green)}small{font-size:13px}
+.panels{grid-template-columns:1.55fr 1fr;margin:0 0 13px}.chart{width:100%;margin-top:10px}
+.chart svg{display:block;width:100%;overflow:visible}svg text{font:14px Arial,sans-serif;fill:#395360}
+.note{border-left:4px solid var(--green);padding:12px 16px;background:#dcece8;border-radius:0 8px 8px 0;font-size:15px}
+.legend{gap:12px;font-size:13px;color:var(--dim);margin:9px 0 0}.legend i{width:22px;display:inline-block;border-top:3px solid var(--green);vertical-align:middle;margin-right:5px}
+.legend i.dash{border-color:var(--orange);border-top-style:dashed}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;margin:7px 0}
+th,td{padding:7px 5px;border-bottom:1px solid #e2ecec}th:first-child,td:first-child{text-align:left}th{color:var(--dim)}
+tr.sel{font-weight:bold;color:var(--green);background:#e4f4ef}footer{font-size:12px;margin:10px 0 17px}
+a{color:var(--green)}[hidden]{display:none!important}.state{display:block;font-weight:bold;margin:5px 0 0}
+@media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}nav{padding:0 0 10px}.brand{padding:12px 0 0}}
+@media(max-width:570px){main,header>div{padding:0 12px}.stats,.panels{gap:8px}.stats>div,article{padding:12px}.stats b{font-size:24px}.stats span{font-size:12px}h1{font-size:22px}h2{font-size:17px}label{font-size:12px;display:grid;gap:3px}select{padding:8px 7px;font-size:13px}button{padding:8px 12px;font-size:14px}.brand strong{font-size:20px}.brand span{font-size:13px}th,td{padding:6px 3px}.row{gap:10px}}
+</style></head>
+<body>
+<header><div><div class="brand"><svg width="45" height="29" viewBox="0 0 48 30" fill="none" stroke="#a4e6d7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><circle cx="10" cy="20" r="8"/><circle cx="38" cy="20" r="8"/><path d="M10 20 18 8 25 20H10M25 20 33 8H18L16 4M12 4H20M38 20 31 2H27"/></svg><strong>Seoul Bike</strong><span>Demand planner</span></div>
+<nav><button id="go1" aria-pressed="true">Rental patterns</button><button id="go2" aria-pressed="false">Evening decisions</button></nav></div></header>
+<main>
+<section id="overview"><div class="row"><div><h1>When do rentals peak?</h1><p>Dec 2017 – Nov 2018 · All hours, including closures</p></div>
+<div class="controls"><label>Season<select id="season"><option value="">All seasons</option><option>Winter</option><option>Spring</option><option>Summer</option><option>Autumn</option></select></label>
+<label>Day type<select id="kind"><option value="all">All days</option><option value="0">Weekdays</option><option value="1">Weekends</option></select></label></div></div>
+<div class="stats" id="historyStats" aria-live="polite"></div>
+<div class="panels"><article><h2>Mean rentals by hour</h2><p>Hourly counts in local time</p><div id="historyLine" class="chart"></div></article>
+<article><h2>Monthly profile</h2><p>Average rentals per calendar hour</p><div id="months" class="chart"></div></article></div>
+<div class="note" id="historicalNote"></div></section>
+<section id="planning" hidden><div class="row"><div><h1>Should dispatch run a check?</h1><p>16:00 decision · A busy evening reaches 1,500 in any hour from 17:00 to 19:00.</p></div>
+<div class="controls"><label>Test period<select id="month"><option value="">Sep – Nov 2018</option><option value="09">September</option><option value="10">October</option><option value="11">November</option></select></label>
+<label>Trigger<select id="threshold"></select></label></div></div>
+<div id="decisionStats" class="stats" aria-live="polite"></div>
+<div class="panels"><article><div class="row"><h2>Hourly forecast review</h2><label>Day<select id="date"></select></label></div>
+<div class="legend"><span><i></i>Actual</span><span><i class="dash"></i>Advance forecast</span><span>Shaded area · evening window</span></div>
+<div class="chart" id="dayLine"></div><span class="state" id="verdict"></span></article>
+<article><h2>Trigger comparison</h2><p>One check per flagged evening</p><table><thead><tr><th>Trigger</th><th>Checks</th><th>False alerts</th><th>Misses</th></tr></thead><tbody id="policies"></tbody></table><small id="saved"></small></article></div>
+<div class="note" id="advice"></div></section>
+<footer>Source · <a href="https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand">UCI Seoul Bike Sharing Demand</a> · S. Easwaramoorthy (2020), CC BY 4.0 · Historical analysis and simulated review rules · Celine Leo</footer></main>
+<script>
+'use strict';
+const rows=__BIKE_DATA__;
+const el=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-US'),sum=v=>v.reduce((a,b)=>a+b,0),avg=v=>sum(v)/v.length;
+const mm=x=>x.d.slice(5,7), season=x=>['Winter','Spring','Summer','Autumn'][Math.floor((+mm(x)%12)/3)];
+const mon='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),hour=i=>String(i).padStart(2,'0')+':00';
+const options=(id,a)=>{el(id).replaceChildren(...a.map(([v,s])=>new Option(s,v)))};
+const cards=(id,data)=>{el(id).innerHTML=data.map(([a,b,c])=>'<div><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>').join('')};
+function svg(id,w,h,v){el(id).innerHTML='<svg role="img" aria-label="'+el(id).parentNode.querySelector('h2').textContent+'" viewBox="0 0 '+w+' '+h+'">'+v+'</svg>'}
+function line(id,data,pred){
+ const w=Math.max(el(id).clientWidth,322),h=w<450?205:221, x=i=>47+(w-65)*i/23, top=16, bot=h-29;
+ const max=Math.max(400,Math.ceil(Math.max(...data,...(pred||[]))/400)*400),y=v=>bot-(bot-top)*v/max;
+ let s='<rect x="'+x(16.6)+'" y="10" width="'+(x(19.4)-x(16.6))+'" height="'+(bot-10)+'" fill="#e9f1ef"/>';
+ for(let k=0;k<=4;k++){let v=max*k/4;s+='<path d="M47 '+y(v)+'H'+(w-12)+'" stroke="#d9e6e5"/><text x="40" y="'+(y(v)+5)+'" text-anchor="end">'+fmt(v)+'</text>'}
+ for(const i of (w<460?[0,4,8,12,16,20,23]:[0,3,6,8,10,12,14,16,18,20,23]))s+='<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="middle">'+i+'</text>';
+ [data,pred].forEach((a,j)=>{if(!a)return;let c=j?'#b3511b':'#007771';s+='<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-linejoin="round" stroke-dasharray="'+(j?'7 4':'none')+'" points="'+a.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+ a.forEach((v,i)=>{s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3" fill="'+c+'"><title>'+hour(i)+' · '+fmt(v)+'</title></circle>'})});
+ svg(id,w,h,s)
+}
+function bars(a){
+ const w=Math.max(el('months').clientWidth,300),h=w<360?245:221,step=(h-6)/a.length,hh=Math.min(32,step*.68),m=Math.max(...a.map(t=>t[1]));
+ let s='';a.forEach(([k,v],i)=>{let y=step*(i+.5)+2,l=(w-102)*v/m;
+ s+='<text x="0" y="'+(y+5)+'">'+mon[k-1]+'</text><rect rx="2" x="39" y="'+(y-hh/2)+'" width="'+l+'" height="'+hh+'" fill="'+(v==m?'#007771':'#557b8c')+'"/><text x="'+(45+l)+'" y="'+(y+5)+'">'+fmt(v)+'</text>'});
+ svg('months',w,h,s)
+}
+function overview(){
+ let a=rows.filter(x=>(!el('season').value||el('season').value===season(x))&&(el('kind').value==='all'||Number(x.w>4)==el('kind').value));
+ let y=a.flatMap(d=>d.y),p=a[0].y.map((_,i)=>avg(a.map(t=>t.y[i]))),pk=p.indexOf(Math.max(...p)),o=sum(a.flatMap(x=>x.o));
+ cards('historyStats',[['Rentals',fmt(sum(y)),fmt(a.length)+' calendar days'],['Mean per hour',fmt(avg(y)),fmt(y.length)+' hourly records'],['Peak hour',hour(pk),fmt(p[pk])+' rentals on average'],['Closed hours',fmt(y.length-o),fmt(o)+' hours in service']]);
+ line('historyLine',p);bars([...new Set(a.map(mm))].map(m=>[+m,avg(a.filter(x=>mm(x)===m).flatMap(x=>x.y))]));
+ el('historicalNote').textContent='For this selection, '+hour(pk)+' leads with '+fmt(p[pk])+' rentals per hour. The shaded 17:00–19:00 window averages '+fmt(avg(p.slice(17,20)))+'. Check station balances before moving bikes.';
+}
+const thresholds=[0,1200,1350,1500,1650,1800],peak=a=>Math.max(...a.slice(17,20)),test=rows.filter(d=>d.p);
+options('threshold',thresholds.map(v=>[v,v?fmt(v):'All open']));el('threshold').value=1350;
+const subset=()=>test.filter(t=>!el('month').value||mm(t)===el('month').value);
+function updateDate(){
+ let old=el('date').value;options('date',subset().map(d=>[d.d,Number(d.d.slice(-2))+' '+mon[+mm(d)-1]]));
+ if(subset().some(t=>t.d===old))el('date').value=old;
+}
+updateDate();el('date').value='2018-11-04';
+function decision(){
+ let a=subset(),open=a.filter(t=>peak(t.o)),busy=open.filter(t=>peak(t.y)>=1500),cut=+el('threshold').value;
+ let mae=avg(a.flatMap(t=>t.p.map((v,i)=>Math.abs(v-t.y[i])))),checks=0,hits=0;
+ el('policies').innerHTML=thresholds.map(c=>{
+ let b=open.filter(t=>peak(t.p)>=c),h=b.filter(t=>peak(t.y)>=1500).length;
+ if(c===cut){checks=b.length;hits=h}
+ return '<tr class="'+(c===cut?'sel':'')+'"><td>'+(c?fmt(c):'All open')+'</td><td>'+b.length+'</td><td>'+(b.length-h)+'</td><td>'+(busy.length-h)+'</td></tr>'}).join('');
+ cards('decisionStats',[['Advance MAE',mae.toFixed(1),fmt(a.length*24)+' test hours'],['Checks',checks+' / '+open.length,'open evenings'],['Busy nights caught',hits+' / '+busy.length,(100*hits/busy.length).toFixed(1)+'% detected'],['Missed peaks',busy.length-hits,(checks-hits)+' false alerts']]);
+ el('saved').textContent=(open.length-checks)*15+' gross minutes saved vs. checking every open evening, assuming 15 minutes per check.';
+ let t=a.find(x=>x.d===el('date').value)||a[0],f=peak(t.p),y=peak(t.y),act=f>=cut;
+ line('dayLine',t.y,t.p);
+ el('verdict').textContent=peak(t.o)?(act?(y>=1500?'Peak caught':'False alert'):(y>=1500?'Missed peak':'Quiet evening'))+' · Forecast peak '+fmt(f)+' · Actual peak '+fmt(y):'Service closed during the evening window.';
+ el('advice').textContent=peak(t.o)?(act?'Review station availability and staffing before 17:00.':'Keep the routine watch. Escalate if station conditions change.')+' Observed evening rain was '+sum(t.r.slice(17,20)).toFixed(1)+' mm. The advance forecast uses calendar and past rentals only.':'Skip the check during a scheduled closure. Reconfirm the actual reopening time.';
+}
+function show(two){el('overview').hidden=two;el('planning').hidden=!two;el('go1').setAttribute('aria-pressed',String(!two));el('go2').setAttribute('aria-pressed',String(two));two?decision():overview()}
+el('go1').onclick=()=>show(false);el('go2').onclick=()=>show(true);
+el('kind').onchange=el('season').onchange=overview;el('month').onchange=()=>{updateDate();decision()};el('date').onchange=el('threshold').onchange=decision;
+window.onresize=()=>el('overview').hidden?decision():overview();show(false)
+</script></body></html>
