@@ -5,6 +5,8 @@
 Celine Leo · 2602077622 · Class LA 18
 Enterprise Analytics (ISYS6933003) · BINUS University · Individual Take-Home Project
 
+**▶ Live dashboard:** https://uas-2602077622-seoul-bike-eufsconkfm3c3gupn2wa2l.streamlit.app
+
 ---
 
 ## Business problem
@@ -99,6 +101,8 @@ replacement model monthly on a later validation window.
 66 busy evenings with 78 checks. 1,350 saves 45 more minutes but missed the busy Sunday of 4 November 2018.
 
 ## Dashboard
+
+**Live:** https://uas-2602077622-seoul-bike-eufsconkfm3c3gupn2wa2l.streamlit.app
 
 The dashboard is a Streamlit app (`dashboard/app.py`) that reads the processed CSVs in `data/processed/`.
 
